@@ -2,7 +2,7 @@
 #include <imgui.h>
 #include "Renderer3D.hpp"
 
-InputHandler::InputHandler(GameState& gameState, Renderer& renderer) : m_gameState(gameState), m_renderer(renderer) {}
+InputHandler::InputHandler(GameEngine& gameEngine, Renderer& renderer) : m_gameEngine(gameEngine), m_renderer(renderer) {}
 
 void InputHandler::handleInput()
 {
@@ -26,7 +26,7 @@ void InputHandler::handleCameraInput()
     else if (ImGui::IsKeyPressed(ImGuiKey_2))
     {
         // Switch to piece camera (only if a cell is selected)
-        if (m_gameState.isCellSelected())
+        if (m_gameEngine.getGameState().isCellSelected())
         {
             renderer3D->setCameraMode(CameraMode::Piece);
         }

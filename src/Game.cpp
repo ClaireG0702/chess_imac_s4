@@ -12,9 +12,9 @@ Game::~Game()
 
 bool Game::initialize(const std::string& executablePath)
 {
-    m_gameState    = std::make_unique<GameState>();
-    m_renderer     = std::make_unique<Renderer>();
-    m_inputHandler = std::make_unique<InputHandler>(*m_gameState, *m_renderer);
+    m_gameEngine  = std::make_unique<GameEngine>();
+    m_renderer    = std::make_unique<Renderer>();
+    m_inputHandler = std::make_unique<InputHandler>(*m_gameEngine, *m_renderer);
 
     if (!m_renderer->initialize(executablePath))
     {
@@ -42,11 +42,12 @@ void Game::run()
 void Game::update()
 {
     m_inputHandler->handleInput();
+    m_gameEngine->updateAnimation();
 }
 
 void Game::render()
 {
-    m_renderer->render(*m_gameState);
+    m_renderer->render(*m_gameEngine);
 }
 
 void Game::showStartMenu()
@@ -65,8 +66,8 @@ void Game::showStartMenu()
 
     if (ImGui::Button("Mode Classique", ImVec2(350, 50)))
     {
-        m_gameState->setGameMode(GameMode::Classic);
-        m_gameState->initialize();
+        m_gameEngine->setGameMode(GameMode::Classic);
+        m_gameEngine->initialize();
         m_gameStarted = true;
     }
 
@@ -74,8 +75,8 @@ void Game::showStartMenu()
 
     if (ImGui::Button("Mode Chaotique", ImVec2(350, 50)))
     {
-        m_gameState->setGameMode(GameMode::Chaotic);
-        m_gameState->initialize();
+        m_gameEngine->setGameMode(GameMode::Chaotic);
+        m_gameEngine->initialize();
         m_gameStarted = true;
     }
 

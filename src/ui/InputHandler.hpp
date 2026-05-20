@@ -1,15 +1,15 @@
 #pragma once
-#include "../core/GameState.hpp"
+#include "../core/GameEngine.hpp"
 #include "Renderer.hpp"
 
 class InputHandler {
     public:
-        InputHandler(GameState& gameState, Renderer& renderer);
+        InputHandler(GameEngine& gameEngine, Renderer& renderer);
         
         void handleInput();
 
     private:
-        GameState& m_gameState;
+        GameEngine& m_gameEngine;
         Renderer& m_renderer;
         
         void handleMouseClick();

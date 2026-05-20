@@ -1,27 +1,15 @@
 #include "Renderer3D.hpp"
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
-#include <algorithm>
 #include <limits>
-#include "GLHeaders.hpp"
-#include "core/Board.hpp"
-#include "core/GameState.hpp"
-#include "core/Piece.hpp"
+#include "../core/GameEngine.hpp"
+#include "../core/Board.hpp"
+#include "../core/Piece.hpp"
 #include "glimac/FilePath.hpp"
 
 Renderer3D::Renderer3D()
-    : m_framebuffer(0), m_framebufferTexture(0), m_depthRenderbuffer(0), m_framebufferWidth(800), m_framebufferHeight(800), m_cameraMode(CameraMode::Trackball), m_trackballCamera(15.0f, 0.0f, 30.0f), m_boardVAO(0), m_boardVBO(0), m_boardEBO(0), m_boardColorVBO(0), m_boardIndexCount(0), m_pieceVAO(0), m_pieceVBO(0), m_pieceEBO(0), m_pieceIndexCount(0), m_useModeledPieces(false), m_lastHoveredRow(-1), m_lastHoveredCol(-1)
+    : m_framebuffer(0), m_framebufferTexture(0), m_depthRenderbuffer(0), m_framebufferWidth(800), m_framebufferHeight(800), m_cameraMode(CameraMode::Trackball), m_trackballCamera(15.0f, 0.0f, 30.0f), m_boardVAO(0), m_boardVBO(0), m_boardEBO(0), m_boardColorVBO(0), m_boardIndexCount(0), m_pieceVAO(0), m_pieceVBO(0), m_pieceEBO(0), m_pieceIndexCount(0), m_useModeledPieces(false)
 {
-    // Initialize 8x8 grid of cell states
-    for (int row = 0; row < 8; ++row)
-    {
-        std::vector<CellState> rowStates;
-        for (int col = 0; col < 8; ++col)
-        {
-            rowStates.push_back(CellState(row, col, CellSelectionState::Inactive));
-        }
-        m_cellStates.push_back(rowStates);
-    }
 }
 
 Renderer3D::~Renderer3D()
@@ -60,25 +48,25 @@ bool Renderer3D::initialize(const std::string& executablePath, int width, int he
 
     if (!createFramebuffer(width, height))
     {
-        std::cerr << "Failed to create framebuffer" << std::endl;
+        std::cerr << "Failed to create framebuffer\n";
         return false;
     }
 
     if (!createShaders())
     {
-        std::cerr << "Failed to create shaders" << std::endl;
+        std::cerr << "Failed to create shaders\n";
         return false;
     }
 
     if (!createBoardGeometry())
     {
-        std::cerr << "Failed to create board geometry" << std::endl;
+        std::cerr << "Failed to create board geometry\n";
         return false;
     }
 
     if (!createPieceGeometry())
     {
-        std::cerr << "Failed to create piece geometry" << std::endl;
+        std::cerr << "Failed to create piece geometry\n";
         return false;
     }
 
@@ -86,7 +74,7 @@ bool Renderer3D::initialize(const std::string& executablePath, int width, int he
     m_skybox = std::make_unique<Skybox>();
     if (!m_skybox->initialize(m_executablePath, true))
     {
-        std::cerr << "Failed to initialize skybox" << std::endl;
+        std::cerr << "Failed to initialize skybox\n";
         return false;
     }
 
@@ -98,14 +86,14 @@ bool Renderer3D::initialize(const std::string& executablePath, int width, int he
     if (m_pieceModels->loadFromDirectory(modelsPath))
     {
         m_useModeledPieces = true;
-        std::cout << "Successfully loaded piece models from: " << modelsPath << std::endl;
+        std::cout << "Successfully loaded piece models from: " << modelsPath << "\n";
     }
     else
     {
         m_useModeledPieces = false;
-        std::cout << "Piece model directory not found or files missing. Using fallback cube geometry." << std::endl;
-        std::cout << "Models directory path: " << modelsPath << std::endl;
-        std::cout << "Place your .glb files at: " << modelsPath << "/pawn.glb, knight.glb, etc." << std::endl;
+        std::cout << "Piece model directory not found or files missing. Using fallback cube geometry.\n";
+        std::cout << "Models directory path: " << modelsPath << "\n";
+        std::cout << "Place your .glb files at: " << modelsPath << "/pawn.glb, knight.glb, etc.\n";
     }
 
     return true;
@@ -137,7 +125,7 @@ bool Renderer3D::createFramebuffer(int width, int height)
     // Check framebuffer completeness
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
     {
-        std::cerr << "Framebuffer is not complete!" << std::endl;
+        std::cerr << "Framebuffer is not complete!\n";
         return false;
     }
 
@@ -149,12 +137,6 @@ bool Renderer3D::createShaders()
 {
     try
     {
-        // Load shaders using executable path, just like the example:
-        // glimac::FilePath applicationPath(argv[0]);
-        // glimac::Program program = loadProgram(
-        //     applicationPath.dirPath() + "TP4/shaders/3D.vs.glsl",
-        //     applicationPath.dirPath() + "TP4/shaders/tex3D.fs.glsl"
-        // );
         glimac::FilePath applicationPath(m_executablePath);
         glimac::FilePath boardVs(applicationPath.dirPath() + "../../assets/shaders/board.vs.glsl");
         glimac::FilePath boardFs(applicationPath.dirPath() + "../../assets/shaders/board.fs.glsl");
@@ -166,7 +148,7 @@ bool Renderer3D::createShaders()
         );
         if (!m_boardProgram)
         {
-            std::cerr << "Board program is null" << std::endl;
+            std::cerr << "Board program is null\n";
             return false;
         }
 
@@ -175,13 +157,13 @@ bool Renderer3D::createShaders()
         );
         if (!m_pieceProgram)
         {
-            std::cerr << "Piece program is null" << std::endl;
+            std::cerr << "Piece program is null\n";
             return false;
         }
     }
     catch (const std::exception& e)
     {
-        std::cerr << "Shader compilation error: " << e.what() << std::endl;
+        std::cerr << "Shader compilation error: " << e.what() << "\n";
         return false;
     }
     return true;
@@ -189,196 +171,89 @@ bool Renderer3D::createShaders()
 
 bool Renderer3D::createBoardGeometry()
 {
-    // Create 8x8 board with quads (light/dark squares) + simple border
     std::vector<float>        vertices;
     std::vector<unsigned int> indices;
+    unsigned int              vertexCount = 0;
 
-    // Use static board geometry constants
+    // Board geometry constants
     float squareSize   = SQUARE_SIZE;
     float boardStartX  = BOARD_START_X;
     float boardStartZ  = BOARD_START_Z;
-    float boardHeight  = BOARD_HEIGHT;   // Thicker board surface
-    float baseHeight   = 0.0f;   // Bottom of base
-    float borderWidth  = 0.3f;   // Width of border around board
+    float boardHeight  = BOARD_HEIGHT;
+    float baseHeight   = 0.0f;
+    float borderWidth  = 0.3f;
+    float baseThickness = 0.5f;
 
-
-    unsigned int vertexCount = 0;
-
-    // ===== CREATE SIMPLE FLAT BASE PLATFORM =====
+    // Calculate base platform bounds
     float baseLeft   = boardStartX - borderWidth;
     float baseRight  = boardStartX + 8.0f * squareSize + borderWidth;
     float baseTop    = boardStartZ - borderWidth;
     float baseBottom = boardStartZ + 8.0f * squareSize + borderWidth;
 
-    // Simple flat rectangular base
-    vertices.push_back(baseLeft);
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseTop);
+    // Helper lambda to add a quad face (4 vertices, 2 triangles)
+    auto addQuad = [&](glm::vec3 v0, glm::vec3 v1, glm::vec3 v2, glm::vec3 v3)
+    {
+        vertices.push_back(v0.x); vertices.push_back(v0.y); vertices.push_back(v0.z);
+        vertices.push_back(v1.x); vertices.push_back(v1.y); vertices.push_back(v1.z);
+        vertices.push_back(v2.x); vertices.push_back(v2.y); vertices.push_back(v2.z);
+        vertices.push_back(v3.x); vertices.push_back(v3.y); vertices.push_back(v3.z);
 
-    vertices.push_back(baseRight);
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseTop);
+        indices.push_back(vertexCount + 0);
+        indices.push_back(vertexCount + 1);
+        indices.push_back(vertexCount + 2);
+        indices.push_back(vertexCount + 0);
+        indices.push_back(vertexCount + 2);
+        indices.push_back(vertexCount + 3);
 
-    vertices.push_back(baseRight);
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseBottom);
+        vertexCount += 4;
+    };
 
-    vertices.push_back(baseLeft);
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseBottom);
+    // ===== CREATE BASE PLATFORM WITH LAMBDAS =====
 
-    // Base quad indices (2 triangles for top face)
-    indices.push_back(0);
-    indices.push_back(1);
-    indices.push_back(2);
-    indices.push_back(0);
-    indices.push_back(2);
-    indices.push_back(3);
+    // Top face (flat surface)
+    addQuad(glm::vec3(baseLeft, baseHeight, baseTop),
+            glm::vec3(baseRight, baseHeight, baseTop),
+            glm::vec3(baseRight, baseHeight, baseBottom),
+            glm::vec3(baseLeft, baseHeight, baseBottom));
 
-    vertexCount = 4;
+    // Front face (z = baseTop)
+    addQuad(glm::vec3(baseLeft, baseHeight, baseTop),
+            glm::vec3(baseRight, baseHeight, baseTop),
+            glm::vec3(baseRight, baseHeight - baseThickness, baseTop),
+            glm::vec3(baseLeft, baseHeight - baseThickness, baseTop));
 
-    // ===== ADD SIDE FACES FOR THICKNESS =====
-    // Front face (baseTop edge)
-    vertices.push_back(baseLeft);   // 4
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseTop);
+    // Back face (z = baseBottom)
+    addQuad(glm::vec3(baseRight, baseHeight, baseBottom),
+            glm::vec3(baseLeft, baseHeight, baseBottom),
+            glm::vec3(baseLeft, baseHeight - baseThickness, baseBottom),
+            glm::vec3(baseRight, baseHeight - baseThickness, baseBottom));
 
-    vertices.push_back(baseRight);  // 5
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseTop);
+    // Left face (x = baseLeft)
+    addQuad(glm::vec3(baseLeft, baseHeight, baseBottom),
+            glm::vec3(baseLeft, baseHeight, baseTop),
+            glm::vec3(baseLeft, baseHeight - baseThickness, baseTop),
+            glm::vec3(baseLeft, baseHeight - baseThickness, baseBottom));
 
-    vertices.push_back(baseRight);  // 6
-    vertices.push_back(baseHeight - 0.5f);  // Bottom
-    vertices.push_back(baseTop);
+    // Right face (x = baseRight)
+    addQuad(glm::vec3(baseRight, baseHeight, baseTop),
+            glm::vec3(baseRight, baseHeight, baseBottom),
+            glm::vec3(baseRight, baseHeight - baseThickness, baseBottom),
+            glm::vec3(baseRight, baseHeight - baseThickness, baseTop));
 
-    vertices.push_back(baseLeft);   // 7
-    vertices.push_back(baseHeight - 0.5f);  // Bottom
-    vertices.push_back(baseTop);
+    // ===== CREATE BOARD SQUARES (8x8) =====
+    float squareY = baseHeight + 0.001f;  // Just above base to avoid z-fighting
 
-    // Front face indices
-    indices.push_back(4);
-    indices.push_back(5);
-    indices.push_back(6);
-    indices.push_back(4);
-    indices.push_back(6);
-    indices.push_back(7);
-    vertexCount += 4;
-
-    // Back face (baseBottom edge)
-    vertices.push_back(baseRight);  // 8
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseBottom);
-
-    vertices.push_back(baseLeft);   // 9
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseBottom);
-
-    vertices.push_back(baseLeft);   // 10
-    vertices.push_back(baseHeight - 0.5f);
-    vertices.push_back(baseBottom);
-
-    vertices.push_back(baseRight);  // 11
-    vertices.push_back(baseHeight - 0.5f);
-    vertices.push_back(baseBottom);
-
-    // Back face indices
-    indices.push_back(8);
-    indices.push_back(9);
-    indices.push_back(10);
-    indices.push_back(8);
-    indices.push_back(10);
-    indices.push_back(11);
-    vertexCount += 4;
-
-    // Left face (baseLeft edge)
-    vertices.push_back(baseLeft);   // 12
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseBottom);
-
-    vertices.push_back(baseLeft);   // 13
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseTop);
-
-    vertices.push_back(baseLeft);   // 14
-    vertices.push_back(baseHeight - 0.5f);
-    vertices.push_back(baseTop);
-
-    vertices.push_back(baseLeft);   // 15
-    vertices.push_back(baseHeight - 0.5f);
-    vertices.push_back(baseBottom);
-
-    // Left face indices
-    indices.push_back(12);
-    indices.push_back(13);
-    indices.push_back(14);
-    indices.push_back(12);
-    indices.push_back(14);
-    indices.push_back(15);
-    vertexCount += 4;
-
-    // Right face (baseRight edge)
-    vertices.push_back(baseRight);  // 16
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseTop);
-
-    vertices.push_back(baseRight);  // 17
-    vertices.push_back(baseHeight);
-    vertices.push_back(baseBottom);
-
-    vertices.push_back(baseRight);  // 18
-    vertices.push_back(baseHeight - 0.5f);
-    vertices.push_back(baseBottom);
-
-    vertices.push_back(baseRight);  // 19
-    vertices.push_back(baseHeight - 0.5f);
-    vertices.push_back(baseTop);
-
-    // Right face indices
-    indices.push_back(16);
-    indices.push_back(17);
-    indices.push_back(18);
-    indices.push_back(16);
-    indices.push_back(18);
-    indices.push_back(19);
-    vertexCount += 4;
-
-    // ===== CREATE BOARD SQUARES =====
-    // Generate 64 squares (8x8)
     for (int row = 0; row < 8; ++row)
     {
         for (int col = 0; col < 8; ++col)
         {
             float x = boardStartX + col * squareSize;
             float z = boardStartZ + (7 - row) * squareSize;
-            float y = baseHeight + 0.001f;  // Just above the base to avoid z-fighting
 
-            // 4 vertices per square (just a flat quad)
-            vertices.push_back(x);
-            vertices.push_back(y);
-            vertices.push_back(z);
-
-            vertices.push_back(x + squareSize);
-            vertices.push_back(y);
-            vertices.push_back(z);
-
-            vertices.push_back(x + squareSize);
-            vertices.push_back(y);
-            vertices.push_back(z + squareSize);
-
-            vertices.push_back(x);
-            vertices.push_back(y);
-            vertices.push_back(z + squareSize);
-
-            // Indices for this square (2 triangles)
-            indices.push_back(vertexCount + 0);
-            indices.push_back(vertexCount + 1);
-            indices.push_back(vertexCount + 2);
-
-            indices.push_back(vertexCount + 0);
-            indices.push_back(vertexCount + 2);
-            indices.push_back(vertexCount + 3);
-
-            vertexCount += 4;
+            addQuad(glm::vec3(x, squareY, z),
+                    glm::vec3(x + squareSize, squareY, z),
+                    glm::vec3(x + squareSize, squareY, z + squareSize),
+                    glm::vec3(x, squareY, z + squareSize));
         }
     }
 
@@ -411,204 +286,67 @@ bool Renderer3D::createBoardGeometry()
 
 bool Renderer3D::createPieceGeometry()
 {
-    // Create a simple cube geometry for pieces
-    std::vector<float> vertices = {
-        // Front face
-        -0.4f,
-        -0.4f,
-        0.4f,
-        0.0f,
-        0.0f,
-        1.0f,
-        0.4f,
-        -0.4f,
-        0.4f,
-        0.0f,
-        0.0f,
-        1.0f,
-        0.4f,
-        0.4f,
-        0.4f,
-        0.0f,
-        0.0f,
-        1.0f,
-        -0.4f,
-        0.4f,
-        0.4f,
-        0.0f,
-        0.0f,
-        1.0f,
-        // Back face
-        -0.4f,
-        -0.4f,
-        -0.4f,
-        0.0f,
-        0.0f,
-        -1.0f,
-        0.4f,
-        -0.4f,
-        -0.4f,
-        0.0f,
-        0.0f,
-        -1.0f,
-        0.4f,
-        0.4f,
-        -0.4f,
-        0.0f,
-        0.0f,
-        -1.0f,
-        -0.4f,
-        0.4f,
-        -0.4f,
-        0.0f,
-        0.0f,
-        -1.0f,
-        // Right face
-        0.4f,
-        -0.4f,
-        -0.4f,
-        1.0f,
-        0.0f,
-        0.0f,
-        0.4f,
-        -0.4f,
-        0.4f,
-        1.0f,
-        0.0f,
-        0.0f,
-        0.4f,
-        0.4f,
-        0.4f,
-        1.0f,
-        0.0f,
-        0.0f,
-        0.4f,
-        0.4f,
-        -0.4f,
-        1.0f,
-        0.0f,
-        0.0f,
-        // Left face
-        -0.4f,
-        -0.4f,
-        -0.4f,
-        -1.0f,
-        0.0f,
-        0.0f,
-        -0.4f,
-        -0.4f,
-        0.4f,
-        -1.0f,
-        0.0f,
-        0.0f,
-        -0.4f,
-        0.4f,
-        0.4f,
-        -1.0f,
-        0.0f,
-        0.0f,
-        -0.4f,
-        0.4f,
-        -0.4f,
-        -1.0f,
-        0.0f,
-        0.0f,
-        // Bottom face
-        -0.4f,
-        -0.4f,
-        -0.4f,
-        0.0f,
-        -1.0f,
-        0.0f,
-        0.4f,
-        -0.4f,
-        -0.4f,
-        0.0f,
-        -1.0f,
-        0.0f,
-        0.4f,
-        -0.4f,
-        0.4f,
-        0.0f,
-        -1.0f,
-        0.0f,
-        -0.4f,
-        -0.4f,
-        0.4f,
-        0.0f,
-        -1.0f,
-        0.0f,
-        // Top face
-        -0.4f,
-        0.4f,
-        -0.4f,
-        0.0f,
-        1.0f,
-        0.0f,
-        0.4f,
-        0.4f,
-        -0.4f,
-        0.0f,
-        1.0f,
-        0.0f,
-        0.4f,
-        0.4f,
-        0.4f,
-        0.0f,
-        1.0f,
-        0.0f,
-        -0.4f,
-        0.4f,
-        0.4f,
-        0.0f,
-        1.0f,
-        0.0f,
+    // Create cube geometry programmatically
+    std::vector<float> vertices;
+    std::vector<unsigned int> indices;
+    
+    const float size = 0.4f;
+    unsigned int vertexCount = 0;
+    
+    // Helper lambda to add a face with 4 vertices and normal
+    auto addFace = [&](glm::vec3 v0, glm::vec3 v1, glm::vec3 v2, glm::vec3 v3, glm::vec3 normal)
+    {
+        // Add 4 vertices for this face
+        for (const auto& v : {v0, v1, v2, v3})
+        {
+            vertices.push_back(v.x);
+            vertices.push_back(v.y);
+            vertices.push_back(v.z);
+            vertices.push_back(normal.x);
+            vertices.push_back(normal.y);
+            vertices.push_back(normal.z);
+        }
+        
+        // Add 2 triangles (6 indices) for this face
+        indices.push_back(vertexCount + 0);
+        indices.push_back(vertexCount + 1);
+        indices.push_back(vertexCount + 2);
+        indices.push_back(vertexCount + 0);
+        indices.push_back(vertexCount + 2);
+        indices.push_back(vertexCount + 3);
+        
+        vertexCount += 4;
     };
-
-    std::vector<unsigned int> indices = {
-        // Front face
-        0,
-        1,
-        2,
-        0,
-        2,
-        3,
-        // Back face
-        4,
-        6,
-        5,
-        4,
-        7,
-        6,
-        // Right face
-        8,
-        9,
-        10,
-        8,
-        10,
-        11,
-        // Left face
-        12,
-        14,
-        13,
-        12,
-        15,
-        14,
-        // Bottom face
-        16,
-        18,
-        17,
-        16,
-        19,
-        18,
-        // Top face
-        20,
-        21,
-        22,
-        20,
-        22,
-        23,
+    
+    // Define cube corners
+    glm::vec3 corners[8] = {
+        glm::vec3(-size, -size, -size),  // 0: back-bottom-left
+        glm::vec3( size, -size, -size),  // 1: back-bottom-right
+        glm::vec3( size,  size, -size),  // 2: back-top-right
+        glm::vec3(-size,  size, -size),  // 3: back-top-left
+        glm::vec3(-size, -size,  size),  // 4: front-bottom-left
+        glm::vec3( size, -size,  size),  // 5: front-bottom-right
+        glm::vec3( size,  size,  size),  // 6: front-top-right
+        glm::vec3(-size,  size,  size),  // 7: front-top-left
     };
+    
+    // Front face (z = +size)
+    addFace(corners[4], corners[5], corners[6], corners[7], glm::vec3(0.0f, 0.0f, 1.0f));
+    
+    // Back face (z = -size)
+    addFace(corners[1], corners[0], corners[3], corners[2], glm::vec3(0.0f, 0.0f, -1.0f));
+    
+    // Right face (x = +size)
+    addFace(corners[5], corners[1], corners[2], corners[6], glm::vec3(1.0f, 0.0f, 0.0f));
+    
+    // Left face (x = -size)
+    addFace(corners[0], corners[4], corners[7], corners[3], glm::vec3(-1.0f, 0.0f, 0.0f));
+    
+    // Bottom face (y = -size)
+    addFace(corners[4], corners[0], corners[1], corners[5], glm::vec3(0.0f, -1.0f, 0.0f));
+    
+    // Top face (y = +size)
+    addFace(corners[3], corners[7], corners[6], corners[2], glm::vec3(0.0f, 1.0f, 0.0f));
 
     m_pieceIndexCount = indices.size();
 
@@ -643,10 +381,9 @@ void Renderer3D::deletePlaneGeometry()
     // Cleanup if needed
 }
 
-void Renderer3D::render(const GameState& gameState)
+void Renderer3D::render(const GameEngine& gameEngine)
 {
-    // Update animations
-    updateAnimation();
+    const GameState& gameState = gameEngine.getGameState();
 
     // Update piece camera if a cell is selected
     if (gameState.isCellSelected())
@@ -657,9 +394,6 @@ void Renderer3D::render(const GameState& gameState)
         glm::vec3 piecePosition(selectedCol + 0.5f, 1.5f, (7 - selectedRow) + 0.5f);
         m_pieceCamera.setPiecePosition(piecePosition);
     }
-
-    // Update cell states based on game state
-    updateCellStates(gameState);
 
     // Bind framebuffer and render to texture
     glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
@@ -679,14 +413,10 @@ void Renderer3D::render(const GameState& gameState)
     m_skybox->render(viewProj);
 
     // Render board with regular view projection
-    drawBoard(gameState);
+    drawBoard(gameEngine);
 
     // Render pieces
-    drawPieces(gameState);
-
-    // Render highlight overlays
-    drawSelectedHighlight(gameState);
-    drawPossibleMovesHighlight(gameState);
+    drawPieces(gameEngine);
 
     glDisable(GL_DEPTH_TEST);
 
@@ -694,7 +424,7 @@ void Renderer3D::render(const GameState& gameState)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Renderer3D::drawBoard(const GameState& gameState)
+void Renderer3D::drawBoard(const GameEngine& gameEngine)
 {
     m_boardProgram->use();
 
@@ -702,7 +432,9 @@ void Renderer3D::drawBoard(const GameState& gameState)
     GLint     vpLoc    = glGetUniformLocation(m_boardProgram->getGLId(), "viewProjectionMatrix");
     glUniformMatrix4fv(vpLoc, 1, GL_FALSE, &viewProj[0][0]);
 
-    // Update board colors based on cell states
+    const BoardVisualState& visualState = gameEngine.getBoardVisualState();
+
+    // Update board colors based on cell states from BoardVisualState
     std::vector<float> updatedColors;
     
     // First, add colors for the base (20 vertices for base faces)
@@ -714,13 +446,29 @@ void Renderer3D::drawBoard(const GameState& gameState)
         updatedColors.push_back(bgb);
     }
     
-    // Then add colors for each square based on its state
+    // Then add colors for each square based on visual state
     for (int row = 0; row < 8; ++row)
     {
         for (int col = 0; col < 8; ++col)
         {
             bool isLight = ((row + col) % 2) != 0;
-            glm::vec3 squareColor = getColorForCellState(m_cellStates[row][col].state, isLight);
+            
+            // Determine cell state based on BoardVisualState
+            CellSelectionState state = CellSelectionState::Inactive;
+            if (visualState.selectedRow == row && visualState.selectedCol == col)
+            {
+                state = CellSelectionState::Selected;
+            }
+            else if (visualState.isPossibleMove(row, col))
+            {
+                state = CellSelectionState::Selectable;
+            }
+            else if (visualState.hoveredRow == row && visualState.hoveredCol == col)
+            {
+                state = CellSelectionState::Hoverable;
+            }
+            
+            glm::vec3 squareColor = getColorForCellState(state, isLight);
             
             // Each square has 4 vertices with the same color
             for (int j = 0; j < 4; ++j)
@@ -751,8 +499,9 @@ void Renderer3D::drawBoard(const GameState& gameState)
     glBindVertexArray(0);
 }
 
-void Renderer3D::drawPieces(const GameState& gameState)
+void Renderer3D::drawPieces(const GameEngine& gameEngine)
 {
+    const GameState& gameState = gameEngine.getGameState();
     m_pieceProgram->use();
 
     glm::mat4 viewProj = getViewProjectionMatrix();
@@ -791,9 +540,9 @@ void Renderer3D::drawPieces(const GameState& gameState)
             }
 
             // Handle piece animation if active and this is the destination piece
-            if (m_pieceAnimationManager.hasActiveMovement())
+            if (gameEngine.getAnimation().hasActiveMovement())
             {
-                const PieceMovement& anim = m_pieceAnimationManager.getActiveMovement();
+                const PieceMovement& anim = gameEngine.getAnimation().getActiveMovement();
                 if (row == anim.toRow && col == anim.toCol)
                 {
                     // This piece is being animated
@@ -900,18 +649,6 @@ void Renderer3D::drawPieces(const GameState& gameState)
     }
 }
 
-void Renderer3D::drawSelectedHighlight(const GameState& gameState)
-{
-    // TODO: Implement highlighting for selected cell
-    (void)gameState;  // Suppress unused parameter warning
-}
-
-void Renderer3D::drawPossibleMovesHighlight(const GameState& gameState)
-{
-    // TODO: Implement highlighting for possible moves
-    (void)gameState;  // Suppress unused parameter warning
-}
-
 void Renderer3D::setViewportSize(int width, int height)
 {
     if (width != m_framebufferWidth || height != m_framebufferHeight)
@@ -981,16 +718,6 @@ void Renderer3D::rotatePieceLeft(float degrees)
 void Renderer3D::rotatePieceUp(float degrees)
 {
     m_pieceCamera.rotateUp(degrees);
-}
-
-void Renderer3D::animatePieceMovement(int fromRow, int fromCol, int toRow, int toCol, float duration)
-{
-    m_pieceAnimationManager.startMovement(fromRow, fromCol, toRow, toCol, duration);
-}
-
-void Renderer3D::updateAnimation()
-{
-    m_pieceAnimationManager.update();
 }
 
 // ===== RAY-CASTING IMPLEMENTATION FOR MOUSE SELECTION =====
@@ -1130,77 +857,18 @@ bool Renderer3D::rayCastSquare(const glm::vec3& rayOrigin, const glm::vec3& rayD
     return false;
 }
 
-void Renderer3D::updateHoverableCell(float screenX, float screenY)
+void Renderer3D::updateHoverableCell(GameEngine& gameEngine, float screenX, float screenY)
 {
     auto [row, col] = getCellFromMousePosition(screenX, screenY);
 
-    // Reset all cells to Inactive
-    for (int r = 0; r < 8; ++r)
-    {
-        for (int c = 0; c < 8; ++c)
-        {
-            m_cellStates[r][c].state = CellSelectionState::Inactive;
-        }
-    }
-
-    // Set hovered cell to Hoverable
+    // Update hovered cell in the game engine
     if (row >= 0 && row < 8 && col >= 0 && col < 8)
     {
-        m_cellStates[row][col].state = CellSelectionState::Hoverable;
-        m_lastHoveredRow = row;
-        m_lastHoveredCol = col;
+        gameEngine.updateHoveredCell(row, col);
     }
     else
     {
-        m_lastHoveredRow = -1;
-        m_lastHoveredCol = -1;
-    }
-}
-
-void Renderer3D::updateCellStates(const GameState& gameState)
-{
-    // First, reset all cells to inactive
-    for (int row = 0; row < 8; ++row)
-    {
-        for (int col = 0; col < 8; ++col)
-        {
-            m_cellStates[row][col].state = CellSelectionState::Inactive;
-        }
-    }
-
-    // If no cell is selected, only mark hoverable cell
-    if (!gameState.isCellSelected())
-    {
-        if (m_lastHoveredRow >= 0 && m_lastHoveredCol >= 0)
-        {
-            m_cellStates[m_lastHoveredRow][m_lastHoveredCol].state = CellSelectionState::Hoverable;
-        }
-        return;
-    }
-
-    // Get selected cell
-    auto [selectedRow, selectedCol] = gameState.getSelectedCell();
-
-    // Mark selected cell
-    m_cellStates[selectedRow][selectedCol].state = CellSelectionState::Selected;
-
-    // Get possible moves from selected piece
-    const Board& board = gameState.getBoard();
-    const Piece* selectedPiece = board.getPieceAt(selectedRow, selectedCol);
-    if (selectedPiece)
-    {
-        std::vector<std::pair<int, int>> possibleMoves = selectedPiece->getPossibleMoves(selectedRow, selectedCol, board);
-        for (const auto& [moveRow, moveCol] : possibleMoves)
-        {
-            m_cellStates[moveRow][moveCol].state = CellSelectionState::Selectable;
-        }
-    }
-
-    // Mark hovered cell if it's not already selected or selectable
-    if (m_lastHoveredRow >= 0 && m_lastHoveredCol >= 0 &&
-        m_cellStates[m_lastHoveredRow][m_lastHoveredCol].state == CellSelectionState::Inactive)
-    {
-        m_cellStates[m_lastHoveredRow][m_lastHoveredCol].state = CellSelectionState::Hoverable;
+        gameEngine.clearHoveredCell();
     }
 }
 

@@ -10,7 +10,6 @@
 #include "../core/pieces/Pawn.hpp"
 #include "../core/pieces/Queen.hpp"
 #include "../core/pieces/Rook.hpp"
-#include "core/GameState.hpp"
 
 static const char* getPieceSymbol(const Piece* piece)
 {
@@ -63,14 +62,14 @@ void Renderer::shutdown()
     // Cleanup if necessary
 }
 
-void Renderer::render(GameState& gameState)
+void Renderer::render(GameEngine& gameEngine)
 {
     // Render 3D view in left panel
     ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(650, 700), ImGuiCond_FirstUseEver);
     ImGui::Begin("3D Chess View", nullptr, ImGuiWindowFlags_NoMove);
 
-    render3DView(gameState);
+    render3DView(gameEngine);
 
     ImGui::End();
 
@@ -88,32 +87,30 @@ void Renderer::render(GameState& gameState)
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0, 0));
 
-    renderBoard(gameState, cellSize);
+    renderBoard(gameEngine, cellSize);
 
     ImGui::PopStyleVar(2);
 
-    renderPromotionModal(gameState);
-    renderResetConfirmationModal(gameState);
+    renderPromotionModal(gameEngine);
+    renderResetConfirmationModal(gameEngine);
 
-    renderGameStatus(gameState);
-    renderEventHistory(gameState);
+    renderGameStatus(gameEngine);
+    renderEventHistory(gameEngine);
 
     ImGui::End();
 }
 
-std::vector<std::pair<int, int>> Renderer::getPossibleMoves(GameState& gameState) const
+void Renderer::renderBoard(GameEngine& gameEngine, float cellSize)
 {
-    std::vector<std::pair<int, int>> moves;
-    if (gameState.isCellSelected())
+    ImVec2 size{cellSize, cellSize};
+
+    for (int y = 7; y >= 0; --y)
     {
-        auto [selRow, selCol] = gameState.getSelectedCell();
-        Piece* selectedPiece  = gameState.getBoard().getPieceAt(selRow, selCol);
-        if (selectedPiece)
+        for (int x = 0; x < 8; ++x)
         {
-            moves = selectedPiece->getPossibleMoves(selRow, selCol, gameState.getBoard());
+            renderCell(gameEngine, x, y, size);
         }
     }
-    return moves;
 }
 
 ImU32 Renderer::getCellColor(bool isLight, bool isSelected, bool isPossibleMove) const
@@ -143,15 +140,16 @@ std::pair<ImVec4, ImVec4> Renderer::getHoverAndClickColors(ImVec4 baseVec) const
 
     return {hover, click};
 }
-void Renderer::renderCell(GameState& gameState, int x, int y, ImVec2 size, const std::vector<std::pair<int, int>>& possibleMoves)
+void Renderer::renderCell(GameEngine& gameEngine, int x, int y, ImVec2 size)
 {
     ImGui::PushID(y * 8 + x);
 
-    bool light          = ((x + y) % 2 == 0);
-    bool isSelected     = gameState.isCellSelected() && gameState.getSelectedCell() == std::make_pair(y, x);
-    bool isPossibleMove = std::find(possibleMoves.begin(), possibleMoves.end(), std::make_pair(y, x)) != possibleMoves.end();
+    bool light = ((x + y) % 2 == 0);
+    const BoardVisualState& visualState = gameEngine.getBoardVisualState();
+    bool isSelected = visualState.selectedRow == y && visualState.selectedCol == x;
+    bool isPossibleMove = visualState.isPossibleMove(y, x);
 
-    const Piece* piece  = gameState.getBoard().getPieceAt(y, x);
+    const Piece* piece = gameEngine.getGameState().getBoard().getPieceAt(y, x);
     const char*  symbol = getPieceSymbol(piece);
 
     ImU32 baseColor = getCellColor(light, isSelected, isPossibleMove);
@@ -173,8 +171,8 @@ void Renderer::renderCell(GameState& gameState, int x, int y, ImVec2 size, const
 
     if (ImGui::Button(symbol, size))
     {
-        // Use unified cell click handler
-        gameState.handleCellClick(y, x);
+        // Use unified cell click handler via GameEngine
+        gameEngine.handleCellClick(y, x);
     }
 
     if (piece)
@@ -186,26 +184,13 @@ void Renderer::renderCell(GameState& gameState, int x, int y, ImVec2 size, const
         ImGui::SameLine();
 }
 
-void Renderer::renderBoard(GameState& gameState, float cellSize)
-{
-    ImVec2                           size{cellSize, cellSize};
-    std::vector<std::pair<int, int>> possibleMoves = getPossibleMoves(gameState);
-
-    for (int y = 7; y >= 0; --y)
-    {
-        for (int x = 0; x < 8; ++x)
-        {
-            renderCell(gameState, x, y, size, possibleMoves);
-        }
-    }
-}
-
-void Renderer::renderGameStatus(GameState& gameState)
+void Renderer::renderGameStatus(GameEngine& gameEngine)
 {
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
 
+    const GameState& gameState = gameEngine.getGameState();
     const char* currentPlayer = (gameState.getCurrentPlayer() == Color::White) ? "Blancs" : "Noirs";
     ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(33, 0, 33, 255));
     ImGui::Text("Tour de : %s", currentPlayer);
@@ -256,8 +241,9 @@ std::pair<int, int> Renderer::getCellFromMousePosition(const ImVec2& mousePos) c
     return {row, col};
 }
 
-void Renderer::renderPromotionModal(GameState& gameState)
+void Renderer::renderPromotionModal(GameEngine& gameEngine)
 {
+    GameState& gameState = gameEngine.getGameState();
     if (!gameState.isPromotionPending())
     {
         return;
@@ -274,28 +260,28 @@ void Renderer::renderPromotionModal(GameState& gameState)
 
         if (ImGui::Button("Dame##promote", ImVec2(120, 0)))
         {
-            gameState.promotePawn(row, col, PieceType::Queen);
+            gameEngine.promotePawn(row, col, PieceType::Queen);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
 
         if (ImGui::Button("Tour##promote", ImVec2(120, 0)))
         {
-            gameState.promotePawn(row, col, PieceType::Rook);
+            gameEngine.promotePawn(row, col, PieceType::Rook);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
 
         if (ImGui::Button("Fou##promote", ImVec2(120, 0)))
         {
-            gameState.promotePawn(row, col, PieceType::Bishop);
+            gameEngine.promotePawn(row, col, PieceType::Bishop);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
 
         if (ImGui::Button("Cavalier##promote", ImVec2(120, 0)))
         {
-            gameState.promotePawn(row, col, PieceType::Knight);
+            gameEngine.promotePawn(row, col, PieceType::Knight);
             ImGui::CloseCurrentPopup();
         }
 
@@ -303,7 +289,7 @@ void Renderer::renderPromotionModal(GameState& gameState)
     }
 }
 
-void Renderer::renderResetConfirmationModal(GameState& gameState)
+void Renderer::renderResetConfirmationModal(GameEngine& gameEngine)
 {
     if (m_resetConfirmationRequested)
     {
@@ -321,7 +307,7 @@ void Renderer::renderResetConfirmationModal(GameState& gameState)
 
         if (ImGui::Button("Oui, nouvelle partie##confirm", ImVec2(150, 0)))
         {
-            gameState.initialize();
+            gameEngine.initialize();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
@@ -335,7 +321,7 @@ void Renderer::renderResetConfirmationModal(GameState& gameState)
     }
 }
 
-void Renderer::render3DView(GameState& gameState)
+void Renderer::render3DView(GameEngine& gameEngine)
 {
     if (!m_renderer3DInitialized || !m_renderer3D)
     {
@@ -344,7 +330,7 @@ void Renderer::render3DView(GameState& gameState)
     }
 
     // Render the 3D scene
-    m_renderer3D->render(gameState);
+    m_renderer3D->render(gameEngine);
 
     // Get the framebuffer texture and display it
     GLuint fbTexture = m_renderer3D->getFramebufferTexture();
@@ -382,14 +368,14 @@ void Renderer::render3DView(GameState& gameState)
     {
         std::cout << "MOUSE_STATE: inView=" << mouseInView << " hovered=" << isImageHovered 
                   << " pos=(" << relativeMousePos.x << "," << relativeMousePos.y << ") clicked=" 
-                  << ImGui::IsMouseClicked(ImGuiMouseButton_Left) << std::endl;
+                  << ImGui::IsMouseClicked(ImGuiMouseButton_Left) << "\n";
     }
     
     // Handle input only when image is hovered
     if (isImageHovered && mouseInView)
     {
         // Update hoverable cell based on mouse position (for ray-casting)
-        m_renderer3D->updateHoverableCell(relativeMousePos.x, relativeMousePos.y);
+        m_renderer3D->updateHoverableCell(gameEngine, relativeMousePos.x, relativeMousePos.y);
         
         // Handle left-click for selection and movement
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
@@ -397,12 +383,13 @@ void Renderer::render3DView(GameState& gameState)
             auto [row, col] = m_renderer3D->getCellFromMousePosition(relativeMousePos.x, relativeMousePos.y);
             
             // DEBUG OUTPUT
-            std::cout << "✓ CLICK DETECTED at relative pos (" << relativeMousePos.x << ", " << relativeMousePos.y << ")" << std::endl;
-            std::cout << "✓ Ray-cast returned cell: (" << row << ", " << col << ")" << std::endl;
+            std::cout << "✓ CLICK DETECTED at relative pos (" << relativeMousePos.x << ", " << relativeMousePos.y << ")\n";
+            std::cout << "✓ Ray-cast returned cell: (" << row << ", " << col << ")\n";
             
+            const GameState& gameState = gameEngine.getGameState();
             if (!gameState.getBoard().isValidPosition(row, col) || gameState.getStatus() == GameStatus::Victory)
             {
-                std::cout << "DEBUG: Invalid position or game status prevents move" << std::endl;
+                std::cout << "DEBUG: Invalid position or game status prevents move\n";
                 return; // Early exit for invalid position or victory
             }
 
@@ -411,29 +398,29 @@ void Renderer::render3DView(GameState& gameState)
             bool wasSelected = gameState.isCellSelected();
 
             // Use unified cell click handler
-            ClickResult result = gameState.handleCellClick(row, col);
+            ClickResult result = gameEngine.handleCellClick(row, col);
 
             // If move was executed, animate it
             if (result.action == ClickAction::MoveExecuted && wasSelected)
             {
-                m_renderer3D->animatePieceMovement(selectedRow, selectedCol, row, col, 0.8f);
+                gameEngine.animateMovement(selectedRow, selectedCol, row, col, 0.8f);
             }
 
             // Debug output
             switch (result.action)
             {
                 case ClickAction::MoveExecuted:
-                    std::cout << "DEBUG: Move executed" << std::endl;
+                    std::cout << "DEBUG: Move executed\n";
                     break;
                 case ClickAction::Selected:
-                    std::cout << "DEBUG: Selected cell (" << row << ", " << col << ")" << std::endl;
+                    std::cout << "DEBUG: Selected cell (" << row << ", " << col << ")\n";
                     break;
                 case ClickAction::Deselected:
-                    std::cout << "DEBUG: Deselected cell" << std::endl;
+                    std::cout << "DEBUG: Deselected cell\n";
                     break;
                 case ClickAction::None:
                     if (result.hasError)
-                        std::cout << "DEBUG: Click error: " << result.errorMessage << std::endl;
+                        std::cout << "DEBUG: Click error: " << result.errorMessage << "\n";
                     break;
             }
         }
@@ -441,14 +428,15 @@ void Renderer::render3DView(GameState& gameState)
         // Handle right-click to deselect
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Right))
         {
-            gameState.deselectCell();
-            std::cout << "DEBUG: Right-click, deselected" << std::endl;
+            gameEngine.getGameState().deselectCell();
+            std::cout << "DEBUG: Right-click, deselected\n";
         }
     }
 }
 
-void Renderer::renderEventHistory(GameState& gameState)
+void Renderer::renderEventHistory(GameEngine& gameEngine)
 {
+    const GameState& gameState = gameEngine.getGameState();
     if (gameState.getGameMode() != GameMode::Chaotic)
     {
         return; // Only show history in chaotic mode

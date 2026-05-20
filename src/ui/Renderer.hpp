@@ -2,7 +2,7 @@
 #include <imgui.h>
 #include <memory>
 #include <vector>
-#include "../core/GameState.hpp"
+#include "../core/GameEngine.hpp"
 #include "Renderer3D.hpp"
 
 
@@ -15,7 +15,7 @@ public:
     Renderer(Renderer&&)                 = delete;
     Renderer& operator=(Renderer&&)      = delete;
 
-    void render(GameState& gameState);
+    void render(GameEngine& gameEngine);
     bool initialize(const std::string& executablePath = "");
     void shutdown();
 
@@ -39,15 +39,14 @@ private:
     std::unique_ptr<Renderer3D> m_renderer3D;
     bool                        m_renderer3DInitialized = false;
 
-    void renderGameStatus(GameState& gameState);
-    void renderBoard(GameState& gameState, float cellSize);
-    void renderCell(GameState& gameState, int x, int y, ImVec2 size, const std::vector<std::pair<int, int>>& possibleMoves);
-    void renderPromotionModal(GameState& gameState);
-    void renderResetConfirmationModal(GameState& gameState);
-    void render3DView(GameState& gameState);
-    void renderEventHistory(GameState& gameState);
+    void renderGameStatus(GameEngine& gameEngine);
+    void renderBoard(GameEngine& gameEngine, float cellSize);
+    void renderCell(GameEngine& gameEngine, int x, int y, ImVec2 size);
+    void renderPromotionModal(GameEngine& gameEngine);
+    void renderResetConfirmationModal(GameEngine& gameEngine);
+    void render3DView(GameEngine& gameEngine);
+    void renderEventHistory(GameEngine& gameEngine);
 
-    std::vector<std::pair<int, int>> getPossibleMoves(GameState& gameState) const;
     ImU32                            getCellColor(bool isLight, bool isSelected, bool isPossibleMove) const;
     std::pair<ImVec4, ImVec4>        getHoverAndClickColors(ImVec4 baseVec) const;
 };

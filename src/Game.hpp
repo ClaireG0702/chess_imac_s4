@@ -1,6 +1,6 @@
 #pragma once
 #include <memory>
-#include "core/Board.hpp"
+#include "core/GameEngine.hpp"
 #include "ui/InputHandler.hpp"
 #include "ui/Renderer.hpp"
 
@@ -15,7 +15,7 @@ public:
     void shutdown();
 
 private:
-    std::unique_ptr<GameState>    m_gameState;
+    std::unique_ptr<GameEngine>   m_gameEngine;
     std::unique_ptr<Renderer>     m_renderer;
     std::unique_ptr<InputHandler> m_inputHandler;
 

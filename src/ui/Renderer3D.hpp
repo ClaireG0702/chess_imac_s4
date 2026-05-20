@@ -3,16 +3,14 @@
 #include <glm/glm.hpp>
 #include <memory>
 #include <string>
-#include <vector>
 #include "Skybox.hpp"
 #include "PieceModel.hpp"
-#include "PieceAnimation.hpp"
 #include "SelectionState.hpp"
 #include "glimac/glimac/Program.hpp"
 #include "glimac/glimac/TrackballCamera.hpp"
 #include "glimac/glimac/PieceCamera.hpp"
 
-class GameState;
+class GameEngine;
 
 enum class CameraMode {
     Trackball,
@@ -33,7 +31,7 @@ public:
     bool initialize(const std::string& executablePath, int width, int height);
 
     // Render the 3D chess scene to framebuffer
-    void render(const GameState& gameState);
+    void render(const GameEngine& gameEngine);
 
     // Get the framebuffer texture ID for ImGui display
     GLuint getFramebufferTexture() const { return m_framebufferTexture; }
@@ -54,14 +52,9 @@ public:
     void rotatePieceLeft(float degrees);
     void rotatePieceUp(float degrees);
 
-    // Animation controls
-    void animatePieceMovement(int fromRow, int fromCol, int toRow, int toCol, float duration = 0.5f);
-    void updateAnimation();
-
     // Ray-casting and cell selection
     std::pair<int, int> getCellFromMousePosition(float screenX, float screenY);
-    void                updateHoverableCell(float screenX, float screenY);
-    void                updateCellStates(const GameState& gameState);
+    void updateHoverableCell(GameEngine& gameEngine, float screenX, float screenY);
 
 private:
     // Executable path for asset loading
@@ -78,9 +71,6 @@ private:
     CameraMode              m_cameraMode;
     glimac::TrackballCamera m_trackballCamera;
     glimac::PieceCamera     m_pieceCamera;
-
-    // Piece movement animation
-    PieceAnimationManager m_pieceAnimationManager;
 
     // Skybox
     std::unique_ptr<Skybox> m_skybox;
@@ -102,11 +92,6 @@ private:
     GLuint       m_pieceVAO, m_pieceVBO, m_pieceEBO;
     unsigned int m_pieceIndexCount;
 
-    // Board cell states for selection highlighting
-    std::vector<std::vector<CellState>> m_cellStates;  // 8x8 grid of cell states
-    int                                  m_lastHoveredRow;
-    int                                  m_lastHoveredCol;
-
     // Board geometry constants
     static constexpr float BOARD_START_X = 0.0f;
     static constexpr float BOARD_START_Z = 0.0f;
@@ -122,10 +107,8 @@ private:
 
     // Rendering helpers
     glm::mat4 getViewProjectionMatrix() const;
-    void      drawBoard(const GameState& gameState);
-    void      drawPieces(const GameState& gameState);
-    void      drawSelectedHighlight(const GameState& gameState);
-    void      drawPossibleMovesHighlight(const GameState& gameState);
+    void      drawBoard(const GameEngine& gameEngine);
+    void      drawPieces(const GameEngine& gameEngine);
 
     // Ray-casting helpers
     std::pair<glm::vec3, glm::vec3> getRayOriginAndDirection(float screenX, float screenY) const;
