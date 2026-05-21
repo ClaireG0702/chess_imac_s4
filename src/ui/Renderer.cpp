@@ -362,15 +362,6 @@ void Renderer::render3DView(GameEngine& gameEngine)
     // Check if mouse is hovering over the image
     bool isImageHovered = ImGui::IsItemHovered();
     
-    // DEBUG: Always log mouse state
-    static int logCounter = 0;
-    if (logCounter++ % 30 == 0)
-    {
-        std::cout << "MOUSE_STATE: inView=" << mouseInView << " hovered=" << isImageHovered 
-                  << " pos=(" << relativeMousePos.x << "," << relativeMousePos.y << ") clicked=" 
-                  << ImGui::IsMouseClicked(ImGuiMouseButton_Left) << "\n";
-    }
-    
     // Handle input only when image is hovered
     if (isImageHovered && mouseInView)
     {
@@ -382,14 +373,9 @@ void Renderer::render3DView(GameEngine& gameEngine)
         {
             auto [row, col] = m_renderer3D->getCellFromMousePosition(relativeMousePos.x, relativeMousePos.y);
             
-            // DEBUG OUTPUT
-            std::cout << "✓ CLICK DETECTED at relative pos (" << relativeMousePos.x << ", " << relativeMousePos.y << ")\n";
-            std::cout << "✓ Ray-cast returned cell: (" << row << ", " << col << ")\n";
-            
             const GameState& gameState = gameEngine.getGameState();
             if (!gameState.getBoard().isValidPosition(row, col) || gameState.getStatus() == GameStatus::Victory)
             {
-                std::cout << "DEBUG: Invalid position or game status prevents move\n";
                 return; // Early exit for invalid position or victory
             }
 
@@ -405,31 +391,12 @@ void Renderer::render3DView(GameEngine& gameEngine)
             {
                 gameEngine.animateMovement(selectedRow, selectedCol, row, col, 0.8f);
             }
-
-            // Debug output
-            switch (result.action)
-            {
-                case ClickAction::MoveExecuted:
-                    std::cout << "DEBUG: Move executed\n";
-                    break;
-                case ClickAction::Selected:
-                    std::cout << "DEBUG: Selected cell (" << row << ", " << col << ")\n";
-                    break;
-                case ClickAction::Deselected:
-                    std::cout << "DEBUG: Deselected cell\n";
-                    break;
-                case ClickAction::None:
-                    if (result.hasError)
-                        std::cout << "DEBUG: Click error: " << result.errorMessage << "\n";
-                    break;
-            }
         }
         
         // Handle right-click to deselect
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Right))
         {
             gameEngine.getGameState().deselectCell();
-            std::cout << "DEBUG: Right-click, deselected\n";
         }
     }
 }

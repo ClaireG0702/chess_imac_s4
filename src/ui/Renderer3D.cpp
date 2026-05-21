@@ -749,13 +749,6 @@ std::pair<int, int> Renderer3D::getCellFromMousePosition(float screenX, float sc
         }
     }
 
-    // DEBUG: Log first hit
-    static int hitCounter = 0;
-    if (closestRow >= 0 && closestCol >= 0 && hitCounter++ % 20 == 0)
-    {
-        std::cout << "✓ HIT DETECTED: cell(" << closestRow << "," << closestCol << ") distance=" << closestDistance << std::endl;
-    }
-
     return {closestRow, closestCol};
 }
 
@@ -803,15 +796,6 @@ std::pair<glm::vec3, glm::vec3> Renderer3D::getRayOriginAndDirection(float scree
     
     // Ray direction goes from near to far point
     glm::vec3 rayDir = glm::normalize(glm::vec3(worldFar) - glm::vec3(worldNear));
-    
-    // DEBUG: Log ray information every 10 frames
-    static int logCounter = 0;
-    if (logCounter++ % 5 == 0)
-    {
-        std::cout << "RAYCAST: screenPos(" << screenX << "," << screenY << ") → ndcPos(" << ndcX << "," << ndcY << ")" << std::endl;
-        std::cout << "RAYCAST: rayOrigin(" << rayOrigin.x << "," << rayOrigin.y << "," << rayOrigin.z << ")" << std::endl;
-        std::cout << "RAYCAST: rayDir(" << rayDir.x << "," << rayDir.y << "," << rayDir.z << ")" << std::endl;
-    }
     
     return {rayOrigin, rayDir};
 }

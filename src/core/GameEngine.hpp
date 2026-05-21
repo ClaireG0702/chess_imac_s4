@@ -1,6 +1,5 @@
 #pragma once
 
-#include <memory>
 #include "GameState.hpp"
 #include "GameAnimation.hpp"
 #include "BoardVisualState.hpp"
