@@ -6,13 +6,19 @@
 #include "Game.hpp"
 #include "ui/GLHeaders.hpp"
 
+#include "glimac/FilePath.hpp"
+#include <filesystem>
+#include <execinfo.h>
+
 int main(int argc, char* argv[])
 {
-    if (!glfwInit())
+    try
     {
-        std::cerr << "Failed to initialize GLFW\n";
-        return -1;
-    }
+        if (!glfwInit())
+        {
+            std::cerr << "Failed to initialize GLFW\n";
+            return -1;
+        }
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -48,10 +54,22 @@ int main(int argc, char* argv[])
     ImGuiIO&             io             = ImGui::GetIO();
     static const ImWchar chess_ranges[] = {0x0020, 0x00FF, 0x2654, 0x265F, 0}; // ASCII + pièces d'échecs
     ImFontConfig         config;
-    ImFont*              font = io.Fonts->AddFontFromFileTTF("../../assets/fonts/segoe-ui-symbol.ttf", 32.0f, &config, chess_ranges);
-    if (!font)
-    {
-        std::cerr << "Erreur : Impossible de charger la police segoe-ui-symbol.ttf" << std::endl;
+
+    // Load custom font using absolute path based on argv[0]
+    ImFont* font = nullptr;
+    try {
+        glimac::FilePath applicationPath(argv[0]);
+        std::string fontPath = applicationPath.dirPath() + "../../assets/fonts/segoe-ui-symbol.ttf";
+        if (std::filesystem::exists(fontPath)) {
+            font = io.Fonts->AddFontFromFileTTF(fontPath.c_str(), 32.0f, &config, chess_ranges);
+            if (!font) {
+                std::cerr << "Warning: AddFontFromFileTTF failed for: " << fontPath << std::endl;
+            }
+        } else {
+            std::cerr << "Font file not found: " << fontPath << std::endl;
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "Exception while loading font: " << e.what() << std::endl;
     }
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
@@ -105,7 +123,24 @@ int main(int argc, char* argv[])
     glfwDestroyWindow(window);
     glfwTerminate();
 
-    return 0;
+        return 0;
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Unhandled exception: " << e.what() << std::endl;
+        void* callstack[128];
+        int frames = backtrace(callstack, 128);
+        backtrace_symbols_fd(callstack, frames, STDERR_FILENO);
+        return 1;
+    }
+    catch (...)
+    {
+        std::cerr << "Unhandled non-standard exception" << std::endl;
+        void* callstack[128];
+        int frames = backtrace(callstack, 128);
+        backtrace_symbols_fd(callstack, frames, STDERR_FILENO);
+        return 2;
+    }
 }
 
 // int main()

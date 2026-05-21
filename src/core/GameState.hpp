@@ -1,6 +1,8 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -67,16 +69,16 @@ public:
 
     void                selectCell(int row, int col);
     void                deselectCell();
-    bool                isCellSelected() const { return m_selectedRow != INVALID_POSITION; }
-    std::pair<int, int> getSelectedCell() const { return {m_selectedRow, m_selectedCol}; }
+    bool                isCellSelected() const { return m_selectedCell.has_value(); }
+    std::pair<int, int> getSelectedCell() const { return m_selectedCell.value_or(std::make_pair(INVALID_POSITION, INVALID_POSITION)); }
 
     // Unified cell click handler for 2D and 3D views
     // Returns structured result with action and optional error message
     ClickResult handleCellClick(int row, int col);
 
     void                promotePawn(int row, int col, PieceType newType);
-    bool                isPromotionPending() const { return m_promotionPending; }
-    std::pair<int, int> getPromotionPosition() const { return {m_promotionRow, m_promotionCol}; }
+    bool                isPromotionPending() const { return m_promotionPosition.has_value(); }
+    std::pair<int, int> getPromotionPosition() const { return m_promotionPosition.value_or(std::make_pair(INVALID_POSITION, INVALID_POSITION)); }
 
     // Chaotic mode methods
     void updateChaosEvents();
@@ -95,17 +97,13 @@ private:
     GameStatus                               m_status;
     GameMode                                 m_gameMode;
     std::unique_ptr<RandomChaosEventManager> m_chaosEventManager;
-    int                                      m_selectedRow;
-    int                                      m_selectedCol;
-    bool                                     m_promotionPending;
-    int                                      m_promotionRow;
-    int                                      m_promotionCol;
+    std::optional<std::pair<int, int>>          m_selectedCell;
+    std::optional<std::pair<int, int>>          m_promotionPosition;
     std::vector<EventRecord>                 m_eventHistory;
     int                                      m_turnNumber;
     bool                                     m_daltonianMode;
     int                                      m_daltonismTurnsRemaining;                // Number of turns daltonism remains active
-    Color                                    m_originalColors[BOARD_SIZE][BOARD_SIZE]; // Store original colors for restoration
-    bool                                     m_colorsSaved;
+    std::optional<std::array<std::array<Color, BOARD_SIZE>, BOARD_SIZE>> m_originalColors; // Store original colors for restoration
     bool                                     m_rupturAttentionActive;                  // RuptureAttention event: next move will be random
 
     void switchPlayer();

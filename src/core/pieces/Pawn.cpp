@@ -71,3 +71,7 @@ std::unique_ptr<Piece> Pawn::clone() const {
     cloned->m_hasMoved = m_hasMoved;
     return cloned;
 }
+
+const char* Pawn::symbol() const {
+    return (m_color == Color::White) ? "♙" : "♟";
+}

@@ -10,10 +10,6 @@ class Renderer {
 public:
     Renderer();
     ~Renderer()                          = default;
-    Renderer(const Renderer&)            = delete;
-    Renderer& operator=(const Renderer&) = delete;
-    Renderer(Renderer&&)                 = delete;
-    Renderer& operator=(Renderer&&)      = delete;
 
     void render(GameEngine& gameEngine);
     bool initialize(const std::string& executablePath = "");

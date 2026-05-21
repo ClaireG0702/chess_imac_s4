@@ -11,10 +11,6 @@ class Board {
     public:
         Board();
         ~Board() = default;
-        Board(const Board&) = delete;
-        Board& operator=(const Board&) = delete;
-        Board(Board&&) = delete;
-        Board& operator=(Board&&) = delete;
 
         void initialize();
         Piece *getPieceAt(int row, int col) const;

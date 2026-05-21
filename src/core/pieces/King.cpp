@@ -47,3 +47,6 @@ std::unique_ptr<Piece> King::clone() const {
     cloned->m_hasMoved = m_hasMoved;
     return cloned;
 }
+const char* King::symbol() const {
+    return (m_color == Color::White) ? "♔" : "♚";
+}

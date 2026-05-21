@@ -15,32 +15,7 @@ static const char* getPieceSymbol(const Piece* piece)
 {
     if (!piece)
         return " ";
-    Color color = piece->getColor();
-    if (dynamic_cast<const Pawn*>(piece))
-    {
-        return color == Color::White ? "♙" : "♟";
-    }
-    else if (dynamic_cast<const Rook*>(piece))
-    {
-        return color == Color::White ? "♖" : "♜";
-    }
-    else if (dynamic_cast<const Knight*>(piece))
-    {
-        return color == Color::White ? "♘" : "♞";
-    }
-    else if (dynamic_cast<const Bishop*>(piece))
-    {
-        return color == Color::White ? "♗" : "♝";
-    }
-    else if (dynamic_cast<const Queen*>(piece))
-    {
-        return color == Color::White ? "♕" : "♛";
-    }
-    else if (dynamic_cast<const King*>(piece))
-    {
-        return color == Color::White ? "♔" : "♚";
-    }
-    return "?";
+    return piece->symbol();
 }
 
 Renderer::Renderer() : m_cellSize(95.0f), m_boardOffset(0.f, 0.f), m_lightCellColor(IM_COL32(200, 200, 200, 255)), m_darkCellColor(IM_COL32(80, 80, 80, 255)), m_selectedColor(IM_COL32(255, 255, 0, 128)), m_possibleMoveColor(IM_COL32(0, 255, 0, 128)) {}

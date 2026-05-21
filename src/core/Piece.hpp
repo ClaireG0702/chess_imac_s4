@@ -64,6 +64,8 @@ public:
     virtual bool                             isValidMove(int fromRow, int fromCol, int toRow, int toCol, const Board& board) const = 0; // Pure virtual function to be implemented by derived classes
     virtual std::vector<std::pair<int, int>> getPossibleMoves(int row, int col, const Board& board) const                          = 0; // Pure virtual function to be implemented by derived classes
     virtual std::unique_ptr<Piece>           clone() const                                                                         = 0; // Clone method for deep copying
+    // Unicode symbol for text UI (override in subclasses)
+    virtual const char*                       symbol() const { return "?"; }
 
 protected:
     Color        m_color;

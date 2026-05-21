@@ -8,36 +8,8 @@
 #include "glimac/FilePath.hpp"
 
 Renderer3D::Renderer3D()
-    : m_framebuffer(0), m_framebufferTexture(0), m_depthRenderbuffer(0), m_framebufferWidth(800), m_framebufferHeight(800), m_cameraMode(CameraMode::Trackball), m_trackballCamera(15.0f, 0.0f, 30.0f), m_boardVAO(0), m_boardVBO(0), m_boardEBO(0), m_boardColorVBO(0), m_boardIndexCount(0), m_pieceVAO(0), m_pieceVBO(0), m_pieceEBO(0), m_pieceIndexCount(0), m_useModeledPieces(false)
+    : m_framebufferWidth(800), m_framebufferHeight(800), m_cameraMode(CameraMode::Trackball), m_trackballCamera(15.0f, 0.0f, 30.0f), m_useModeledPieces(false)
 {
-}
-
-Renderer3D::~Renderer3D()
-{
-    deletePlaneGeometry();
-
-    if (m_boardVAO != 0)
-        glDeleteVertexArrays(1, &m_boardVAO);
-    if (m_boardVBO != 0)
-        glDeleteBuffers(1, &m_boardVBO);
-    if (m_boardEBO != 0)
-        glDeleteBuffers(1, &m_boardEBO);
-    if (m_boardColorVBO != 0)
-        glDeleteBuffers(1, &m_boardColorVBO);
-
-    if (m_pieceVAO != 0)
-        glDeleteVertexArrays(1, &m_pieceVAO);
-    if (m_pieceVBO != 0)
-        glDeleteBuffers(1, &m_pieceVBO);
-    if (m_pieceEBO != 0)
-        glDeleteBuffers(1, &m_pieceEBO);
-
-    if (m_framebuffer != 0)
-        glDeleteFramebuffers(1, &m_framebuffer);
-    if (m_framebufferTexture != 0)
-        glDeleteTextures(1, &m_framebufferTexture);
-    if (m_depthRenderbuffer != 0)
-        glDeleteRenderbuffers(1, &m_depthRenderbuffer);
 }
 
 bool Renderer3D::initialize(const std::string& executablePath, int width, int height)
@@ -101,26 +73,30 @@ bool Renderer3D::initialize(const std::string& executablePath, int width, int he
 
 bool Renderer3D::createFramebuffer(int width, int height)
 {
-    glGenFramebuffers(1, &m_framebuffer);
-    glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
+    GLuint framebuffer = 0;
+    GLuint colorTexture = 0;
+    GLuint depthRenderbuffer = 0;
+
+    glGenFramebuffers(1, &framebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
 
     // Create texture for color attachment
-    glGenTextures(1, &m_framebufferTexture);
-    glBindTexture(GL_TEXTURE_2D, m_framebufferTexture);
+    glGenTextures(1, &colorTexture);
+    glBindTexture(GL_TEXTURE_2D, colorTexture);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_framebufferTexture, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, colorTexture, 0);
 
     // Create renderbuffer for depth attachment
-    glGenRenderbuffers(1, &m_depthRenderbuffer);
-    glBindRenderbuffer(GL_RENDERBUFFER, m_depthRenderbuffer);
+    glGenRenderbuffers(1, &depthRenderbuffer);
+    glBindRenderbuffer(GL_RENDERBUFFER, depthRenderbuffer);
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
     glBindRenderbuffer(GL_RENDERBUFFER, 0);
 
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_depthRenderbuffer);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthRenderbuffer);
 
     // Check framebuffer completeness
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
@@ -130,6 +106,9 @@ bool Renderer3D::createFramebuffer(int width, int height)
     }
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    // Assign to RAII wrapper (move semantics)
+    m_framebufferResource = FramebufferResource(framebuffer, colorTexture, depthRenderbuffer);
     return true;
 }
 
@@ -257,29 +236,33 @@ bool Renderer3D::createBoardGeometry()
         }
     }
 
-    m_boardIndexCount = indices.size();
+    unsigned int boardIndexCount = indices.size();
 
-    glGenVertexArrays(1, &m_boardVAO);
-    glGenBuffers(1, &m_boardVBO);
-    glGenBuffers(1, &m_boardEBO);
+    GLuint boardVAO = 0, boardVBO = 0, boardEBO = 0;
+    glGenVertexArrays(1, &boardVAO);
+    glGenBuffers(1, &boardVBO);
+    glGenBuffers(1, &boardEBO);
 
-    glBindVertexArray(m_boardVAO);
+    glBindVertexArray(boardVAO);
 
     // Position buffer
-    glBindBuffer(GL_ARRAY_BUFFER, m_boardVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, boardVBO);
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
 
     // Index buffer
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_boardEBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, boardEBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), indices.data(), GL_STATIC_DRAW);
 
     // Position attribute
-    glBindBuffer(GL_ARRAY_BUFFER, m_boardVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, boardVBO);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
+
+    // Assign to RAII wrapper (move semantics)
+    m_boardGeometry = BoardGeometry(boardVAO, boardVBO, boardEBO, 0, boardIndexCount);
 
     return true;
 }
@@ -348,18 +331,19 @@ bool Renderer3D::createPieceGeometry()
     // Top face (y = +size)
     addFace(corners[3], corners[7], corners[6], corners[2], glm::vec3(0.0f, 1.0f, 0.0f));
 
-    m_pieceIndexCount = indices.size();
+    unsigned int pieceIndexCount = indices.size();
 
-    glGenVertexArrays(1, &m_pieceVAO);
-    glGenBuffers(1, &m_pieceVBO);
-    glGenBuffers(1, &m_pieceEBO);
+    GLuint pieceVAO = 0, pieceVBO = 0, pieceEBO = 0;
+    glGenVertexArrays(1, &pieceVAO);
+    glGenBuffers(1, &pieceVBO);
+    glGenBuffers(1, &pieceEBO);
 
-    glBindVertexArray(m_pieceVAO);
+    glBindVertexArray(pieceVAO);
 
-    glBindBuffer(GL_ARRAY_BUFFER, m_pieceVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, pieceVBO);
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
 
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_pieceEBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, pieceEBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), indices.data(), GL_STATIC_DRAW);
 
     // Position attribute (float, float, float + normal float, float, float)
@@ -373,12 +357,10 @@ bool Renderer3D::createPieceGeometry()
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 
-    return true;
-}
+    // Assign to RAII wrapper (move semantics)
+    m_pieceGeometry = GeometryBuffer(pieceVAO, pieceVBO, pieceEBO, pieceIndexCount);
 
-void Renderer3D::deletePlaneGeometry()
-{
-    // Cleanup if needed
+    return true;
 }
 
 void Renderer3D::render(const GameEngine& gameEngine)
@@ -396,7 +378,7 @@ void Renderer3D::render(const GameEngine& gameEngine)
     }
 
     // Bind framebuffer and render to texture
-    glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_framebufferResource.getFramebuffer());
     glViewport(0, 0, m_framebufferWidth, m_framebufferHeight);
 
     // Clear the framebuffer
@@ -481,21 +463,23 @@ void Renderer3D::drawBoard(const GameEngine& gameEngine)
     }
     
     // Update or create the color VBO
-    if (m_boardColorVBO == 0)
+    if (m_boardGeometry.getColorVBO() == 0)
     {
-        glGenBuffers(1, &m_boardColorVBO);
+        GLuint colorVBO = 0;
+        glGenBuffers(1, &colorVBO);
+        m_boardGeometry.setColorVBO(colorVBO);
     }
     
-    glBindBuffer(GL_ARRAY_BUFFER, m_boardColorVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, m_boardGeometry.getColorVBO());
     glBufferData(GL_ARRAY_BUFFER, updatedColors.size() * sizeof(float), updatedColors.data(), GL_DYNAMIC_DRAW);
     
     // Bind VAO and set color attribute
-    glBindVertexArray(m_boardVAO);
+    glBindVertexArray(m_boardGeometry.getVAO());
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(1);
     
     // Draw the board
-    glDrawElements(GL_TRIANGLES, m_boardIndexCount, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, m_boardGeometry.getIndexCount(), GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
 }
 
@@ -642,8 +626,8 @@ void Renderer3D::drawPieces(const GameEngine& gameEngine)
             }
 
             // Fallback: render as cube
-            glBindVertexArray(m_pieceVAO);
-            glDrawElements(GL_TRIANGLES, m_pieceIndexCount, GL_UNSIGNED_INT, 0);
+            glBindVertexArray(m_pieceGeometry.getVAO());
+            glDrawElements(GL_TRIANGLES, m_pieceGeometry.getIndexCount(), GL_UNSIGNED_INT, 0);
             glBindVertexArray(0);
         }
     }
@@ -656,14 +640,8 @@ void Renderer3D::setViewportSize(int width, int height)
         m_framebufferWidth  = width;
         m_framebufferHeight = height;
 
-        // Recreate framebuffer with new size
-        if (m_framebuffer != 0)
-            glDeleteFramebuffers(1, &m_framebuffer);
-        if (m_framebufferTexture != 0)
-            glDeleteTextures(1, &m_framebufferTexture);
-        if (m_depthRenderbuffer != 0)
-            glDeleteRenderbuffers(1, &m_depthRenderbuffer);
-
+        // Recreate framebuffer with new size (RAII wrapper will clean up old resources)
+        m_framebufferResource = FramebufferResource();
         createFramebuffer(width, height);
     }
 }

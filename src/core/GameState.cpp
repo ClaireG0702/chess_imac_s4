@@ -9,7 +9,7 @@
 #include "pieces/Queen.hpp"
 #include "pieces/Rook.hpp"
 
-GameState::GameState() : m_currentPlayer(Color::White), m_status(GameStatus::Playing), m_gameMode(GameMode::Classic), m_selectedRow(INVALID_POSITION), m_selectedCol(INVALID_POSITION), m_promotionPending(false), m_promotionRow(INVALID_POSITION), m_promotionCol(INVALID_POSITION), m_turnNumber(0), m_daltonianMode(false), m_daltonismTurnsRemaining(0), m_colorsSaved(false), m_rupturAttentionActive(false)
+GameState::GameState() : m_currentPlayer(Color::White), m_status(GameStatus::Playing), m_gameMode(GameMode::Classic), m_turnNumber(0), m_daltonianMode(false), m_daltonismTurnsRemaining(0), m_rupturAttentionActive(false)
 {
     m_board.initialize();
     m_chaosEventManager = nullptr;
@@ -21,16 +21,12 @@ void GameState::initialize()
     m_currentPlayer = Color::White;
     m_status        = GameStatus::Playing;
 
-    m_selectedRow      = INVALID_POSITION;
-    m_selectedCol      = INVALID_POSITION;
-    m_promotionPending = false;
-    m_promotionRow     = INVALID_POSITION;
-    m_promotionCol     = INVALID_POSITION;
+    m_selectedCell.reset();
+    m_promotionPosition.reset();
     m_turnNumber       = 0;
     m_eventHistory.clear();
     m_daltonianMode           = false;
     m_daltonismTurnsRemaining = 0;
-    m_colorsSaved             = false;
 
     // Initialize unified chaos event manager for chaotic mode
     if (m_gameMode == GameMode::Chaotic)
@@ -117,9 +113,7 @@ bool GameState::makeMove(int fromRow, int fromCol, int toRow, int toCol)
         int promotionRow = (m_currentPlayer == Color::White) ? WHITE_PROMOTION_ROW : BLACK_PROMOTION_ROW;
         if (toRow == promotionRow)
         {
-            m_promotionPending = true;
-            m_promotionRow     = toRow;
-            m_promotionCol     = toCol;
+            m_promotionPosition = std::make_pair(toRow, toCol);
             deselectCell();
             return true;
         }
@@ -193,8 +187,7 @@ void GameState::selectCell(int row, int col)
         {
             if (piece)
             {
-                m_selectedRow = row;
-                m_selectedCol = col;
+                m_selectedCell = std::make_pair(row, col);
             }
         }
         else
@@ -202,8 +195,7 @@ void GameState::selectCell(int row, int col)
             // Only allow selecting a piece if it belongs to the current player
             if (piece && piece->getColor() == m_currentPlayer)
             {
-                m_selectedRow = row;
-                m_selectedCol = col;
+                m_selectedCell = std::make_pair(row, col);
             }
         }
     }
@@ -211,8 +203,7 @@ void GameState::selectCell(int row, int col)
 
 void GameState::deselectCell()
 {
-    m_selectedRow = INVALID_POSITION;
-    m_selectedCol = INVALID_POSITION;
+    m_selectedCell.reset();
 }
 
 void GameState::switchPlayer()
@@ -277,9 +268,7 @@ void GameState::promotePawn(int row, int col, PieceType newType)
         break;
     }
 
-    m_promotionPending = false;
-    m_promotionRow     = INVALID_POSITION;
-    m_promotionCol     = INVALID_POSITION;
+    m_promotionPosition.reset();
 
     switchPlayer();
     updateGameStatus();
@@ -835,8 +824,9 @@ void GameState::applyDaltonismEvent()
     recordEvent("Daltonisme");
 
     // Save original colors if not already saved
-    if (!m_colorsSaved)
+    if (!m_originalColors.has_value())
     {
+        std::array<std::array<Color, BOARD_SIZE>, BOARD_SIZE> colorArray;
         for (int row = 0; row < BOARD_SIZE; ++row)
         {
             for (int col = 0; col < BOARD_SIZE; ++col)
@@ -844,15 +834,15 @@ void GameState::applyDaltonismEvent()
                 Piece* piece = m_board.getPieceAt(row, col);
                 if (piece)
                 {
-                    m_originalColors[row][col] = piece->getColor();
+                    colorArray[row][col] = piece->getColor();
                 }
                 else
                 {
-                    m_originalColors[row][col] = Color::White; // Default value for empty squares
+                    colorArray[row][col] = Color::White; // Default value for empty squares
                 }
             }
         }
-        m_colorsSaved = true;
+        m_originalColors = colorArray;
     }
 
     // Change all pieces to gray color
@@ -939,10 +929,11 @@ void GameState::recordEvent(const std::string& eventName)
 
 void GameState::disableDaltonism()
 {
-    if (!m_daltonianMode || !m_colorsSaved)
+    if (!m_daltonianMode || !m_originalColors.has_value())
         return;
 
     // Restore original colors for all pieces
+    auto& colorArray = m_originalColors.value();
     for (int row = 0; row < BOARD_SIZE; ++row)
     {
         for (int col = 0; col < BOARD_SIZE; ++col)
@@ -950,7 +941,7 @@ void GameState::disableDaltonism()
             Piece* piece = m_board.getPieceAt(row, col);
             if (piece)
             {
-                piece->setColor(m_originalColors[row][col]);
+                piece->setColor(colorArray[row][col]);
             }
         }
     }
@@ -958,7 +949,7 @@ void GameState::disableDaltonism()
     // Disable Daltonism mode
     m_daltonianMode           = false;
     m_daltonismTurnsRemaining = 0;
-    m_colorsSaved             = false;
+    m_originalColors.reset();
 }
 
 ClickResult GameState::handleCellClick(int row, int col)

@@ -29,3 +29,7 @@ std::unique_ptr<Piece> Rook::clone() const {
     cloned->m_hasMoved = m_hasMoved;
     return cloned;
 }
+
+const char* Rook::symbol() const {
+    return (m_color == Color::White) ? "♖" : "♜";
+}

@@ -6,6 +6,7 @@
 #include "Skybox.hpp"
 #include "PieceModel.hpp"
 #include "SelectionState.hpp"
+#include "GLResourceWrappers.hpp"
 #include "glimac/glimac/Program.hpp"
 #include "glimac/glimac/TrackballCamera.hpp"
 #include "glimac/glimac/PieceCamera.hpp"
@@ -20,7 +21,7 @@ enum class CameraMode {
 class Renderer3D {
 public:
     Renderer3D();
-    ~Renderer3D();
+    ~Renderer3D() = default;  // Rule of Zero: RAII wrappers handle resource cleanup
 
     Renderer3D(const Renderer3D&)            = delete;
     Renderer3D& operator=(const Renderer3D&) = delete;
@@ -34,7 +35,7 @@ public:
     void render(const GameEngine& gameEngine);
 
     // Get the framebuffer texture ID for ImGui display
-    GLuint getFramebufferTexture() const { return m_framebufferTexture; }
+    GLuint getFramebufferTexture() const { return m_framebufferResource.getColorTexture(); }
 
     // Update viewport size
     void setViewportSize(int width, int height);
@@ -60,12 +61,10 @@ private:
     // Executable path for asset loading
     std::string m_executablePath;
 
-    // Framebuffer objects
-    GLuint m_framebuffer;
-    GLuint m_framebufferTexture;
-    GLuint m_depthRenderbuffer;
-    int    m_framebufferWidth;
-    int    m_framebufferHeight;
+    // Framebuffer objects (RAII managed)
+    FramebufferResource m_framebufferResource;
+    int                 m_framebufferWidth;
+    int                 m_framebufferHeight;
 
     // Camera management
     CameraMode              m_cameraMode;
@@ -83,14 +82,11 @@ private:
     std::unique_ptr<glimac::Program> m_boardProgram;
     std::unique_ptr<glimac::Program> m_pieceProgram;
 
-    // Board geometry
-    GLuint       m_boardVAO, m_boardVBO, m_boardEBO;
-    GLuint       m_boardColorVBO;  // Color buffer for state-based coloring
-    unsigned int m_boardIndexCount;
+    // Board geometry (RAII managed)
+    BoardGeometry m_boardGeometry;
 
-    // Piece geometry (reusable cube for all pieces)
-    GLuint       m_pieceVAO, m_pieceVBO, m_pieceEBO;
-    unsigned int m_pieceIndexCount;
+    // Piece geometry (RAII managed)
+    GeometryBuffer m_pieceGeometry;
 
     // Board geometry constants
     static constexpr float BOARD_START_X = 0.0f;
@@ -103,7 +99,6 @@ private:
     bool createShaders();
     bool createBoardGeometry();
     bool createPieceGeometry();
-    void deletePlaneGeometry();
 
     // Rendering helpers
     glm::mat4 getViewProjectionMatrix() const;

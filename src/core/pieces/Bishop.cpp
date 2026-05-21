@@ -34,3 +34,7 @@ std::unique_ptr<Piece> Bishop::clone() const {
     cloned->m_hasMoved = m_hasMoved;
     return cloned;
 }
+
+const char* Bishop::symbol() const {
+    return (m_color == Color::White) ? "♗" : "♝";
+}

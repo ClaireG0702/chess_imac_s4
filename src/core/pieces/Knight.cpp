@@ -48,3 +48,7 @@ std::unique_ptr<Piece> Knight::clone() const {
     cloned->m_hasMoved = m_hasMoved;
     return cloned;
 }
+
+const char* Knight::symbol() const {
+    return (m_color == Color::White) ? "♘" : "♞";
+}
